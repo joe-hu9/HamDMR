@@ -1617,7 +1617,7 @@ fun SettingsScreen(
                                 it.path == ui.settings.tailToneCustomPath
                             }?.name
                             val tailLabel = if (customSelected) {
-                                "自定义：${selectedCustomName ?: "已选音频"}"
+                                selectedCustomName ?: "已选音频"
                             } else {
                                 TailTones.options.firstOrNull {
                                     it.first == ui.settings.tailToneType
@@ -1645,14 +1645,12 @@ fun SettingsScreen(
                                     containerColor = PanelHigh
                                 ) {
                                     customAudios.forEach { audio ->
+                                        val isSelected = customSelected &&
+                                            audio.path == ui.settings.tailToneCustomPath
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
-                                                    if (customSelected && audio.path == ui.settings.tailToneCustomPath) {
-                                                        "自定义：${audio.name}"
-                                                    } else {
-                                                        audio.name
-                                                    },
+                                                    if (isSelected) "✓ ${audio.name}" else audio.name,
                                                     color = TextPrimary
                                                 )
                                             },
@@ -1685,11 +1683,18 @@ fun SettingsScreen(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            OutlinedButton(
+                            Button(
                                 onClick = { tonePicker.launch(arrayOf("audio/*")) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Amber,
+                                    contentColor = Color(0xFF221400)
+                                )
                             ) {
-                                Text("上传自定义音频", color = TextPrimary)
+                                Text("上传自定义音频", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(

@@ -13,8 +13,8 @@ android {
         applicationId = "com.hamdmr.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 253
-        versionName = "1.2.20"
+        versionCode = 256
+        versionName = "1.2.23"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

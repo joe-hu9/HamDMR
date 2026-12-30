@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -272,12 +273,19 @@ object TailTones {
             (maxSeconds * VoiceCapture.SAMPLE_RATE)
         )
         if (targetCount <= 0) return ShortArray(0)
+        // 降采样前先做抗混叠低通（截止 0.45×目标率），避免高频折叠产生金属杂音
+        val filtered = if (sourceRate > VoiceCapture.SAMPLE_RATE) {
+            lowpass(mono, sourceRate, VoiceCapture.SAMPLE_RATE)
+        } else {
+            FloatArray(mono.size) { mono[it].toFloat() }
+        }
         val resampled = ShortArray(targetCount) { i ->
             val position = i * sourceRate.toDouble() / VoiceCapture.SAMPLE_RATE
-            val index = position.toInt().coerceIn(0, mono.size - 1)
-            val next = (index + 1).coerceAtMost(mono.size - 1)
+            val index = position.toInt().coerceIn(0, filtered.size - 1)
+            val next = (index + 1).coerceAtMost(filtered.size - 1)
             val fraction = position - index
-            (mono[index] * (1 - fraction) + mono[next] * fraction).roundToInt().toShort()
+            (filtered[index] * (1 - fraction) + filtered[next] * fraction)
+                .roundToInt().toShort()
         }
         val window = resampled.copyOf()
         var bestStart = 0
@@ -332,6 +340,39 @@ object TailTones {
     private const val DEQUEUE_TIMEOUT_US = 10_000L
     private const val WINDOW_STEP = 400
     private const val TARGET_PEAK = 26_000f
+
+    /** 窗函数法 FIR 低通：截止频率为 0.45×目标采样率，防止降采样混叠 */
+    private fun lowpass(input: ShortArray, sourceRate: Int, targetRate: Int): FloatArray {
+        val taps = 63
+        val cutoff = 0.45 * targetRate / sourceRate
+        val kernel = FloatArray(taps)
+        var sum = 0f
+        val mid = (taps - 1) / 2.0
+        for (i in 0 until taps) {
+            val x = i - mid
+            val sinc = if (abs(x) < 1e-9) {
+                2.0 * cutoff
+            } else {
+                sin(2.0 * PI * cutoff * x) / (PI * x)
+            }
+            val window = 0.54 - 0.46 * cos(2.0 * PI * i / (taps - 1))
+            kernel[i] = (sinc * window).toFloat()
+            sum += kernel[i]
+        }
+        if (sum > 0f) {
+            for (i in 0 until taps) kernel[i] /= sum
+        }
+        val output = FloatArray(input.size)
+        for (i in input.indices) {
+            var acc = 0f
+            val start = (i - taps + 1).coerceAtLeast(0)
+            for (j in start..i) {
+                acc += input[j].toFloat() * kernel[i - j]
+            }
+            output[i] = acc
+        }
+        return output
+    }
 
     // ---------------------------------------------------------------------------------------------
     // 合成音回退

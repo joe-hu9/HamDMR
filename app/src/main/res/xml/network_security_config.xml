@@ -8,5 +8,6 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">tile.openstreetmap.de</domain>
         <domain includeSubdomains="true">tile.openstreetmap.org</domain>
+        <domain includeSubdomains="true">183.230.184.76</domain>
     </domain-config>
 </network-security-config>

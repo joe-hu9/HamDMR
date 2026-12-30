@@ -2044,6 +2044,9 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
                                 _ui.value.settings.dmrId
                             )
                             var offset = 0
+                            var blocksSent = 0
+                            val blockMs = VoiceCapture.BLOCK_SAMPLES * 1000.0 / VoiceCapture.SAMPLE_RATE
+                            val loopStart = System.currentTimeMillis()
                             while (offset < pcm.size && isActive) {
                                 val block = ShortArray(VoiceCapture.BLOCK_SAMPLES)
                                 val count = minOf(block.size, pcm.size - offset)
@@ -2066,7 +2069,13 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
                                 }
                                 if (!canSend || !client.sendAudio(payload)) break
                                 offset += count
-                                if (offset < pcm.size) delay(60L)
+                                blocksSent++
+                                // 按目标节奏调度并补偿编码/发送耗时，避免尾音被拉长变调
+                                if (offset < pcm.size) {
+                                    val targetAt = loopStart + blocksSent * blockMs
+                                    val sleep = (targetAt - System.currentTimeMillis()).toLong()
+                                    if (sleep > 0) delay(sleep)
+                                }
                             }
                         } finally {
                             synchronized(callLock) {
@@ -2462,8 +2471,20 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         if (changed) {
             // 立即停止旧通话组的接收与播放，避免切换后仍播放旧组语音
             synchronized(callLock) { finishRxCallLocked() }
+            // 刷新本地组列表，确保切到的组被接收过滤放行（460519 可能不在初始列表）
+            if (old.masterCustom && tg.id !in _ui.value.customServerTgIds) {
+                val currentList = _ui.value.settings.serverTalkgroups[old.masterId].orEmpty()
+                val updatedList = currentList + Talkgroup(id = tg.id, name = tg.name)
+                val updatedSettings = old.copy(
+                    serverTalkgroups = old.serverTalkgroups + (old.masterId to updatedList)
+                )
+                store.saveSettings(updatedSettings)
+                _ui.update { it.copy(settings = updatedSettings) }
+                // 同步 HomebrewClient 的 rxTalkgroups 放行集
+                client.changeTalkgroup(tg.id)
+            }
             // 服务器仅向“当前通话组”转发流量，切组时需同步 HTTP 接口
-            syncServerCurrentTalkgroup(tg.id, announce = _ui.value.linkState == LinkState.READY)
+            syncServerCurrentTalkgroup(tg.id, announce = true)
         }
         if (_ui.value.linkState == LinkState.READY) {
             client.changeTalkgroup(tg.id)
@@ -2485,7 +2506,11 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         if (password.isBlank() || host.isBlank()) return
         serverTgSyncJob?.cancel()
         serverTgSyncJob = viewModelScope.launch(Dispatchers.IO) {
-            val message = runCatching { postServerCurrentTalkgroup(host, dmrId, password, tgId) }.getOrNull()
+            val result = runCatching { postServerCurrentTalkgroup(host, dmrId, password, tgId) }
+            val message = result.getOrElse { t ->
+                // 网络异常也提示，避免服务器未同步时静默失败导致收不到语音
+                "同步服务器通话组失败：${t.message ?: "网络错误"}"
+            }
             if (announce && message != null) emit(message)
         }
     }
@@ -2510,9 +2535,10 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
             val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() } ?: ""
             when (code) {
-                200 -> if (text.contains("\"ok\":true") || text.contains("\"ok\": true")) "已同步服务器通话组：TG $tg" else null
+                200 -> if (text.contains("\"ok\":true") || text.contains("\"ok\": true")) "已同步服务器通话组：TG $tg" else "同步通话组响应异常：$text"
                 401 -> "同步服务器通话组失败：DMR ID 或热点密码错误"
-                else -> null
+                404 -> "同步通话组失败：服务器当前无在线热点"
+                else -> "同步通话组失败：HTTP $code ${text.take(80)}"
             }
         } finally {
             connection.disconnect()
