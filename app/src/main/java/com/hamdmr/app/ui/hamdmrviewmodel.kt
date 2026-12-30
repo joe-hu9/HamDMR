@@ -1,4 +1,4 @@
-package com.hamdmr.app.ui
+﻿package com.hamdmr.app.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -191,7 +191,7 @@ data class UiState(
     val displayedTalkgroupName: String
         get() = if (settings.masterCustom) {
             if (settings.talkgroupId in customServerTgIds) settings.talkgroupName
-            .ifBlank { "静态组" } else "静态组"
+            .ifBlank { "通话组" } else "通话组"
         } else settings.talkgroupName
 }
 
@@ -797,6 +797,16 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         it.copy(mapShowBothPositions = enabled)
     }
 
+    /** 应用主题：DEFAULT / WARM_WHITE / NEW_YEAR_2027 */
+    fun setTheme(theme: String) = updateCallPanelSettings {
+        it.copy(theme = theme)
+    }
+
+    /** 地图暗色模式 */
+    fun setMapDarkMode(enabled: Boolean) = updateCallPanelSettings {
+        it.copy(mapDarkMode = enabled)
+    }
+
     /** 左上角标题显示本机呼号（关闭时显示 HamDMR） */
     fun setCallsignDisplay(enabled: Boolean) = updateCallPanelSettings {
         it.copy(callsignDisplay = enabled)
@@ -1040,7 +1050,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
             }
             customHomebrew && staticTalkgroups.isEmpty() &&
                 settings.serverTalkgroups[settings.masterId].isNullOrEmpty() -> {
-                emit("请先在自定义服务器中填写静态组")
+                emit("请先在自定义服务器中填写通话组")
                 return
             }
             !customHomebrew && settings.password.isBlank() -> {
@@ -1573,7 +1583,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
             } else {
                 settings.talkgroupId
             }
-            val txTgName = if (settings.isCustomHomebrew) "静态组" else settings.talkgroupName
+            val txTgName = if (settings.isCustomHomebrew) "通话组" else settings.talkgroupName
             val call = ActiveCall(
                 direction = CallDirection.TX,
                 dmrId = settings.dmrId,
@@ -2297,7 +2307,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         store.saveSettings(updated)
         _ui.update { it.copy(settings = updated) }
         emit(
-            if (static.isNotEmpty()) "已保存自定义服务器：$displayName（静态组 $static）"
+            if (static.isNotEmpty()) "已保存自定义服务器：$displayName（通话组 $static）"
             else "已保存自定义服务器：$displayName"
         )
     }
@@ -2371,7 +2381,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         store.saveSettings(updated)
         _ui.update { it.copy(settings = updated) }
         emit(
-            if (static.isNotEmpty()) "已保存自定义服务器：$displayName（静态组 $static）"
+            if (static.isNotEmpty()) "已保存自定义服务器：$displayName（通话组 $static）"
             else "已保存自定义服务器：$displayName"
         )
     }
@@ -4154,7 +4164,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
     private fun talkgroupName(tgId: Int): String {
         val settings = _ui.value.settings
         if (settings.masterCustom) {
-            return if (tgId in HomebrewOptions.parseTalkgroupList(settings.masterHomebrewOptions)) "静态组" else "TG $tgId"
+            return if (tgId in HomebrewOptions.parseTalkgroupList(settings.masterHomebrewOptions)) "通话组" else "TG $tgId"
         }
         _ui.value.talkgroups.firstOrNull { it.id == tgId }?.let { return it.name }
         if (settings.talkgroupId == tgId) return settings.talkgroupName

@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hamdmr.app.ui.theme.Ink
 import com.hamdmr.app.ui.theme.InkDeep
 import com.hamdmr.app.ui.theme.PanelHigh
+import com.hamdmr.app.ui.theme.HamDmrTheme
 import com.hamdmr.app.ui.theme.Stroke
 import com.hamdmr.app.ui.theme.TextPrimary
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -40,6 +41,10 @@ fun HamDmrApp(viewModel: HamDmrViewModel = viewModel()) {
     val keepScreenOn by remember(viewModel) {
         viewModel.ui.map { it.settings.keepScreenOn }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = viewModel.ui.value.settings.keepScreenOn)
+    // 当前主题：切换时 HamDmrTheme 内部按 key 强制整树重组换色
+    val themeId by remember(viewModel) {
+        viewModel.ui.map { it.settings.theme }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = viewModel.ui.value.settings.theme)
     val view = LocalView.current
     SideEffect {
         view.keepScreenOn = keepScreenOn
@@ -59,6 +64,7 @@ fun HamDmrApp(viewModel: HamDmrViewModel = viewModel()) {
         viewModel.setSettingsOpen(showSettings)
     }
 
+    HamDmrTheme(themeId = themeId) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -92,6 +98,7 @@ fun HamDmrApp(viewModel: HamDmrViewModel = viewModel()) {
                 modifier = Modifier.padding(bottom = 96.dp)
             )
         }
+    }
     }
 }
 

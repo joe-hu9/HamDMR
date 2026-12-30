@@ -152,12 +152,16 @@ data class AppSettings(
     val panelAlternateSeconds: Int = 2,
     val callPanelChineseCity: Boolean = true,
     val callPanelMap: Boolean = true,
+    /** 应用主题：DEFAULT 蓝琥珀 / WARM_WHITE 暖白 / NEW_YEAR_2027 2027新年（羊年） */
+    val theme: String = "DEFAULT",
+    /** 地图暗色模式 */
+    val mapDarkMode: Boolean = false,
     val mapShowBothPositions: Boolean = false,
     val callPanelFlag: Boolean = true,
-    val callsignDisplay: Boolean = false,
+    val callsignDisplay: Boolean = true,
     val recordingEnabled: Boolean = false,
     val tailToneEnabled: Boolean = false,
-    val tailToneType: String = "ROOSTER",
+    val tailToneType: String = "MDC1200",
     val tailToneSeconds: Int = 3,
     /** 尾音音量百分比（50–200，默认 100） */
     val tailToneVolume: Int = 100,

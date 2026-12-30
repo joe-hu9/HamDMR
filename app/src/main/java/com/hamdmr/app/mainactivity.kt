@@ -7,9 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hamdmr.app.ui.HamDmrApp
 import com.hamdmr.app.ui.HamDmrViewModel
-import com.hamdmr.app.ui.theme.HamDmrTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: HamDmrViewModel by viewModels()
@@ -46,15 +48,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        )
         super.onCreate(savedInstanceState)
         setContent {
-            HamDmrTheme {
-                HamDmrApp(viewModel)
+            // 观察主题变化，动态切换状态栏图标颜色（暖白人间用深色图标，其余用浅色）
+            val uiState by viewModel.ui.collectAsStateWithLifecycle()
+            val isLightTheme = uiState.settings.theme == "WARM_WHITE"
+            val style = if (isLightTheme) {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
             }
+            LaunchedEffect(isLightTheme) {
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            HamDmrApp(viewModel)
         }
     }
 }

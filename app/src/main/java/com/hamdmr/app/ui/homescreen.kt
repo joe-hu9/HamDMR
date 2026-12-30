@@ -1,4 +1,4 @@
-package com.hamdmr.app.ui
+﻿package com.hamdmr.app.ui
 
 import android.Manifest
 import android.app.Activity
@@ -133,8 +133,11 @@ import com.hamdmr.app.ui.theme.Amber
 import com.hamdmr.app.ui.theme.AmberDeep
 import com.hamdmr.app.ui.theme.Danger
 import com.hamdmr.app.ui.theme.Ink
+import com.hamdmr.app.ui.theme.MAP_TILE_DARK_URL
+import com.hamdmr.app.ui.theme.MAP_TILE_LIGHT_URL
 import com.hamdmr.app.ui.theme.Panel
 import com.hamdmr.app.ui.theme.PanelHigh
+import com.hamdmr.app.ui.theme.PanelHighest
 import com.hamdmr.app.ui.theme.PttRed
 import com.hamdmr.app.ui.theme.PttRedDeep
 import com.hamdmr.app.ui.theme.SignalGreen
@@ -239,7 +242,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF15283A), Ink, Ink),
+                    colors = listOf(PanelHigh, Ink, Ink),
                     center = Offset(180f, 60f),
                     radius = 900f
                 )
@@ -513,7 +516,7 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { detailEntry = null }) {
-                    Text("关闭", color = Amber, fontWeight = FontWeight.Bold)
+                    Text("关闭", color = TextPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -578,10 +581,10 @@ private fun CallLogFieldsDialog(
                             onCheckedChange = { onToggle(key, it) },
                             enabled = !lastOne,
                             colors = CheckboxDefaults.colors(
-                                checkedColor = Amber,
+                                checkedColor = TextPrimary,
                                 uncheckedColor = TextMuted,
-                                checkmarkColor = Color(0xFF221400),
-                                disabledCheckedColor = Amber.copy(alpha = 0.4f),
+                                checkmarkColor = Color.White,
+                                disabledCheckedColor = TextPrimary.copy(alpha = 0.4f),
                                 disabledUncheckedColor = Stroke
                             )
                         )
@@ -624,7 +627,7 @@ private fun CallLogFieldsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("完成", color = Amber, fontWeight = FontWeight.SemiBold)
+                Text("完成", color = TextPrimary, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -667,7 +670,7 @@ private fun TopBar(
             Icon(
                 imageVector = Icons.Filled.CellTower,
                 contentDescription = "BM面板",
-                tint = if (ui.bmPanelOpen) Amber else TextSecondary,
+                tint = if (ui.bmPanelOpen) TextPrimary else TextSecondary,
                 modifier = Modifier.size(21.dp)
             )
         }
@@ -767,7 +770,7 @@ private fun AdaptiveTopText(
             letterSpacing = letterSpacing,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Visible
         )
     }
 }
@@ -776,9 +779,9 @@ private fun AdaptiveTopText(
 private fun ConnectionPill(state: LinkState) {
     val (label, color) = when (state) {
         LinkState.READY -> "已连接" to SignalGreen
-        LinkState.CONNECTING -> "连接中" to Amber
-        LinkState.AUTHENTICATING -> "认证中" to Amber
-        LinkState.SUBSCRIBING -> "订阅中" to Amber
+        LinkState.CONNECTING -> "连接中" to TextSecondary
+        LinkState.AUTHENTICATING -> "认证中" to TextSecondary
+        LinkState.SUBSCRIBING -> "订阅中" to TextSecondary
         LinkState.DISCONNECTED -> "未连接" to TextMuted
     }
     val pulse by rememberInfiniteTransition(label = "pillPulse").animateFloat(
@@ -877,7 +880,7 @@ private fun LiveCallCard(
         isRx -> Teal
         isTx -> PttRed
         ui.linkState == LinkState.READY -> SignalGreen
-        ui.linkState != LinkState.DISCONNECTED -> Amber
+        ui.linkState != LinkState.DISCONNECTED -> TextPrimary
         else -> TextMuted
     }
     val connectingState = ui.linkState == LinkState.CONNECTING ||
@@ -1048,7 +1051,7 @@ private fun LiveCallCard(
                             .fillMaxWidth()
                             .height(2.dp)
                             .clip(RoundedCornerShape(50)),
-                        color = Amber,
+                        color = TextPrimary,
                         trackColor = Stroke
                     )
                 }
@@ -1080,12 +1083,13 @@ private fun CallLocationMap(
             19,
             256,
             ".png",
-            arrayOf("https://tile.openstreetmap.de/"),
+            arrayOf(MAP_TILE_LIGHT_URL),
             "© OpenStreetMap contributors"
         )
         MapView(context).apply {
             setTileSource(tileSource)
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            // 暗色模式：背景黑色 + 上层压罩，保证地图一定显示且呈深色
+            setBackgroundColor(android.graphics.Color.BLACK)
             setMultiTouchControls(false)
             setBuiltInZoomControls(false)
             isTilesScaledToDpi = true
@@ -1103,10 +1107,24 @@ private fun CallLocationMap(
         }
     }
     // 本机位置标记与双方虚线连线（仅在"显示双方位置"开启且通联时显示）
+    // 本机位置：6dp 实心红色圆点
     val ownMarker = remember(mapView) {
         Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             isEnabled = false
+            val density = mapView.resources.displayMetrics.density
+            val pxSize = (6 * density).toInt().coerceAtLeast(6)
+            val radius = pxSize / 2f
+            val bmp = android.graphics.Bitmap.createBitmap(
+                pxSize, pxSize, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            android.graphics.Canvas(bmp).apply {
+                drawCircle(radius, radius, radius, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = android.graphics.Color.RED
+                    style = android.graphics.Paint.Style.FILL
+                })
+            }
+            icon = android.graphics.drawable.BitmapDrawable(mapView.resources, bmp)
         }
     }
     val bothLine = remember(mapView) {
@@ -1149,6 +1167,7 @@ private fun CallLocationMap(
                 ownMarker.position = ownPoint
                 ownMarker.isEnabled = true
                 bothLine.setPoints(listOf(ownPoint, point))
+                if (!mapView.overlays.contains(ownMarker)) mapView.overlays.add(ownMarker)
                 if (!mapView.overlays.contains(bothLine)) mapView.overlays.add(bothLine)
                 val box = org.osmdroid.util.BoundingBox.fromGeoPoints(listOf(ownPoint, point))
                 mapView.zoomToBoundingBox(box.increaseByScale(1.4f), false)
@@ -1387,7 +1406,7 @@ private fun TgBadge(
             Text(
                 tgId.toString(),
                 // 通话组字号 21sp
-                color = Color.White,
+                color = TextPrimary,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -1397,7 +1416,7 @@ private fun TgBadge(
                 Icon(
                     Icons.Filled.KeyboardArrowDown,
                     contentDescription = "切换通话组",
-                    tint = Color.White,
+                    tint = TextPrimary,
                     modifier = Modifier
                         .padding(start = 1.dp)
                         .size(15.dp)
@@ -1453,7 +1472,7 @@ private fun ScanFavoriteButton(scanning: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(if (scanning) Amber.copy(alpha = 0.18f) else PanelHigh.copy(alpha = 0.75f))
+            .background(if (scanning) PanelHighest else PanelHigh.copy(alpha = 0.75f))
             .clickable(onClick = onClick)
             .semantics {
                 contentDescription = if (scanning) "停止扫描收藏的通话组" else "扫描收藏的通话组"
@@ -1463,7 +1482,7 @@ private fun ScanFavoriteButton(scanning: Boolean, onClick: () -> Unit) {
         Icon(
             Icons.Filled.Autorenew,
             contentDescription = null,
-            tint = if (scanning) Amber else TextSecondary,
+            tint = if (scanning) TextPrimary else TextSecondary,
             modifier = Modifier
                 .size(21.dp)
                 .graphicsLayer { rotationZ = if (scanning) angle else 0f }
@@ -1785,7 +1804,7 @@ private fun CallLogRow(
                     }
                     Text(
                         text = aliasText.ifBlank { "--" },
-                        color = if (aliasText.isBlank()) TextMuted else Color(0xFFB0C4DE),
+                        color = if (aliasText.isBlank()) TextMuted else TextSecondary,
                         fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1804,7 +1823,7 @@ private fun CallLogRow(
                 )
                 "TALKGROUP" -> Text(
                     text = entry.talkgroupId.toString(),
-                    color = Color.White,
+                    color = TextPrimary,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -1855,18 +1874,15 @@ private fun PttBar(
     val haptic = LocalHapticFeedback.current
     val colors = when {
         isTx -> listOf(PttRed, PttRedDeep)
-        canPress -> listOf(Amber, AmberDeep)
-        else -> listOf(Color(0xFF243342), Color(0xFF1B2733))
+        else -> listOf(PanelHigh, PanelHigh)
     }
     val contentColor = when {
         isTx -> Color.White
-        canPress -> Color(0xFF1B1000)
-        else -> TextSecondary
+        else -> TextPrimary
     }
     val borderColor = when {
         isTx -> PttRed
-        canPress -> Amber.copy(alpha = 0.75f)
-        else -> Stroke.copy(alpha = 0.8f)
+        else -> Stroke
     }
 
     Box(
@@ -2042,7 +2058,7 @@ private fun BmPanelDialog(
         shape = RoundedCornerShape(24.dp),
         modifier = Modifier.height(dialogHeight),
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            TextButton(onClick = onDismiss) { Text("关闭", color = TextPrimary) }
         },
         title = {
             // 标题行：Hose line + 实时状态（状态紧随其后）
@@ -2053,7 +2069,7 @@ private fun BmPanelDialog(
                     CircularProgressIndicator(
                         modifier = Modifier.size(11.dp),
                         strokeWidth = 1.5.dp,
-                        color = Amber
+                        color = TextPrimary
                     )
                     Spacer(Modifier.width(4.dp))
                 }
@@ -2077,7 +2093,7 @@ private fun BmPanelDialog(
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         modifier = Modifier.height(20.dp)
                     ) {
-                        Text("清除", color = Amber, fontSize = 10.sp)
+                        Text("清除", color = TextPrimary, fontSize = 10.sp)
                     }
                 }
             }
@@ -2133,7 +2149,7 @@ private fun BmPanelDialog(
                                     ) {
                                         Text("全部", fontSize = 13.sp, modifier = Modifier.weight(1f))
                                         if (ui.bmSelectedCountries.isEmpty()) {
-                                            Text("✓", color = Amber, fontSize = 14.sp)
+                                            Text("✓", color = TextPrimary, fontSize = 14.sp)
                                         }
                                     }
                                 },
@@ -2160,7 +2176,7 @@ private fun BmPanelDialog(
                                                 modifier = Modifier.weight(1f)
                                             )
                                             if (allSelected) {
-                                                Text("✓", color = Amber, fontSize = 14.sp)
+                                                Text("✓", color = TextPrimary, fontSize = 14.sp)
                                             }
                                         }
                                     },
@@ -2310,8 +2326,8 @@ private fun BmActiveButton(
         onClick = onClick,
         modifier = modifier.padding(4.dp).heightIn(min = 64.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Amber,
-            contentColor = Color(0xFF221400)
+            containerColor = PanelHighest,
+            contentColor = TextPrimary
         ),
         shape = RoundedCornerShape(14.dp),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
@@ -2326,7 +2342,7 @@ private fun BmActiveButton(
                     "TG ${tg.id}",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF221400).copy(alpha = 0.82f),
+                    color = TextPrimary.copy(alpha = 0.82f),
                     maxLines = 1
                 )
                 Spacer(Modifier.weight(1f))
@@ -2334,7 +2350,7 @@ private fun BmActiveButton(
                     durText,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF221400).copy(alpha = 0.95f)
+                    color = TextPrimary.copy(alpha = 0.95f)
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -2343,13 +2359,14 @@ private fun BmActiveButton(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                color = TextPrimary
             )
             Spacer(Modifier.height(1.dp))
             Text(
                 tg.source.ifBlank { "通话中…" },
                 fontSize = 10.sp,
-                color = Color(0xFF221400).copy(alpha = 0.78f),
+                color = TextSecondary.copy(alpha = 0.78f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

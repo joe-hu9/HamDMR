@@ -60,9 +60,14 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -77,6 +82,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -123,6 +130,7 @@ import com.hamdmr.app.ui.theme.Ink
 import com.hamdmr.app.ui.theme.InkDeep
 import com.hamdmr.app.ui.theme.Panel
 import com.hamdmr.app.ui.theme.PanelHigh
+import com.hamdmr.app.ui.theme.PanelHighest
 import com.hamdmr.app.ui.theme.SignalGreen
 import com.hamdmr.app.ui.theme.Stroke
 import com.hamdmr.app.ui.theme.Teal
@@ -145,6 +153,7 @@ private enum class SettingsPage(val key: String, val title: String) {
     RECORD("record", "录音"),
     CALL_PANEL("call_panel", "通联面板"),
     MAP("map", "地图"),
+    THEME("theme", "主题"),
     BACKGROUND("background", "后台运行"),
     KEEP_SCREEN("keep_screen", "屏幕常亮"),
     ABOUT("about", "协议与声码器"),
@@ -160,7 +169,7 @@ private enum class SettingsPage(val key: String, val title: String) {
 private fun parentOf(page: SettingsPage?): SettingsPage? = when (page) {
     SettingsPage.CONFIG, SettingsPage.CONNECTION -> SettingsPage.GROUP_ACCOUNT
     SettingsPage.PTT, SettingsPage.SCAN, SettingsPage.APRS, SettingsPage.AUDIO -> SettingsPage.GROUP_AV
-    SettingsPage.CALL_PANEL, SettingsPage.MAP, SettingsPage.KEEP_SCREEN -> SettingsPage.GROUP_DISPLAY
+    SettingsPage.CALL_PANEL, SettingsPage.MAP, SettingsPage.THEME, SettingsPage.KEEP_SCREEN -> SettingsPage.GROUP_DISPLAY
     SettingsPage.DMR_DATA, SettingsPage.CACHE, SettingsPage.RECORD -> SettingsPage.GROUP_DATA
     SettingsPage.BACKGROUND, SettingsPage.ABOUT, SettingsPage.APP_ABOUT -> SettingsPage.GROUP_SYS
     else -> null
@@ -243,7 +252,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF101B26), Ink, InkDeep)))
+            .background(Brush.verticalGradient(listOf(Panel, Ink, InkDeep)))
     ) {
         Column(
             modifier = Modifier
@@ -338,7 +347,16 @@ fun SettingsScreen(
 
                 if (currentPage == SettingsPage.GROUP_DISPLAY) {
                     item {
-                        SettingsCard(title = "显示", subtitle = "地图 · 通联面板 · 屏幕常亮") {
+                        SettingsCard(title = "显示", subtitle = "主题 · 地图 · 通联面板 · 屏幕常亮") {
+                            SettingsMenuItem(
+                                title = "主题",
+                                subtitle = when (ui.settings.theme) {
+                                    "WARM_WHITE" -> "暖白人间"
+                                    "NEW_YEAR_2027" -> "鎏金岁月"
+                                    else -> "深蓝序曲"
+                                },
+                                onClick = { pageKey = SettingsPage.THEME.key }
+                            )
                             SettingsMenuItem(
                                 title = "地图",
                                 subtitle = "地图显示 · 距离与方位角 · 天气预报与温度",
@@ -388,6 +406,35 @@ fun SettingsScreen(
                                 checked = ui.settings.callPanelWeather,
                                 onCheckedChange = { viewModel.setCallPanelWeather(it) }
                             )
+                        }
+                    }
+                }
+
+                if (currentPage == SettingsPage.THEME) {
+                    item {
+                        SettingsCard(title = "主题", subtitle = "选择应用整体配色方案") {
+                            val themeOptions = listOf(
+                                "DEFAULT" to "深蓝序曲",
+                                "WARM_WHITE" to "暖白人间",
+                                "NEW_YEAR_2027" to "鎏金岁月"
+                            )
+                            themeOptions.forEach { (id, label) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.setTheme(id); onBack() }
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = ui.settings.theme == id,
+                                        onClick = { viewModel.setTheme(id); onBack() },
+                                        colors = RadioButtonDefaults.colors(selectedColor = TextPrimary)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(label, color = TextPrimary, fontSize = 13.sp)
+                                }
+                            }
                         }
                     }
                 }
@@ -471,8 +518,8 @@ fun SettingsScreen(
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Amber,
-                                    contentColor = Color(0xFF221400)
+                                    containerColor = PanelHighest,
+                contentColor = TextPrimary,
                                 )
                             ) {
                                 Text(
@@ -494,8 +541,8 @@ fun SettingsScreen(
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Amber,
-                                    contentColor = Color(0xFF221400)
+                                    containerColor = PanelHighest,
+                contentColor = TextPrimary,
                                 )
                             ) {
                                 Text(
@@ -525,7 +572,7 @@ fun SettingsScreen(
                                         connecting -> "正在连接 · ${ui.linkDetail}"
                                         else -> "未连接"
                                     },
-                                    color = if (connected) SignalGreen else if (connecting) Amber else TextSecondary,
+                                    color = if (connected) SignalGreen else if (connecting) TextSecondary else TextSecondary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -558,8 +605,8 @@ fun SettingsScreen(
                                 .height(44.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (connected || connecting) PanelHigh else Amber,
-                                contentColor = if (connected || connecting) TextPrimary else Color(0xFF221400)
+                                containerColor = PanelHighest,
+                                contentColor = TextPrimary
                             )
                         ) {
                             Text(
@@ -595,8 +642,8 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAutoConnect(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -627,8 +674,8 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAutoReconnect(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -764,8 +811,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text("保存", fontWeight = FontWeight.Bold)
@@ -785,11 +832,12 @@ fun SettingsScreen(
                             title = ui.settings.masterCountry.ifBlank { "主服务器" },
                             detail = if (ui.settings.masterCustom) {
                                 val staticText = ui.customStaticTalkgroupIds.joinToString(",").ifBlank { "未设置" }
-                                "${ui.settings.masterAddress}:${ui.settings.masterPort} · 静态组 $staticText"
+                                "${ui.settings.masterAddress}:${ui.settings.masterPort} · 通话组 $staticText"
                             } else {
                                 "${ui.settings.masterAddress}:${ui.settings.masterPort} · ODTP"
                             },
-                            onClick = { showMasterPicker = true }
+                            onClick = { showMasterPicker = true },
+                            accent = TextPrimary
                         )
                         Spacer(Modifier.height(8.dp))
                         Button(
@@ -799,8 +847,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text("自定义服务器", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -828,7 +876,7 @@ fun SettingsScreen(
                             title = ui.displayedTalkgroupName.ifBlank { "通话组" },
                             detail = if (ui.settings.masterCustom) {
                                 if (ui.visibleTalkgroups.isEmpty()) {
-                                    "自定义服务器通话组列表为空，可在服务器静态组中填写"
+                                    "自定义服务器通话组列表为空，可在服务器通话组中填写"
                                 } else {
                                     "来自该服务器独立的通话组列表，可在列表内切换"
                                 }
@@ -836,7 +884,7 @@ fun SettingsScreen(
                                 "连接中切换将立即重新订阅；离线时在下次连接生效"
                             },
                             onClick = { showTgPicker = true },
-                            accent = Amber
+                            accent = TextPrimary
                         )
                         if (quick.isNotEmpty()) {
                             Spacer(Modifier.height(10.dp))
@@ -910,13 +958,13 @@ fun SettingsScreen(
                                             "当前按键：${hardwarePttKeyLabel(ui.settings.hardwarePttKeyCode)}"
                                         else -> "未设置 · 支持音量键、耳机按键等"
                                     },
-                                    color = if (ui.capturingHardwareKey) Amber else TextMuted,
+                                    color = if (ui.capturingHardwareKey) TextPrimary else TextMuted,
                                     fontSize = 11.sp
                                 )
                             }
                             if (ui.settings.hardwarePttKeyCode != 0 && !ui.capturingHardwareKey) {
                                 TextButton(onClick = { viewModel.clearHardwarePttKey() }) {
-                                    Text("清除设置", color = Amber, fontSize = 12.sp)
+                                    Text("清除设置", color = TextPrimary, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -934,8 +982,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -969,8 +1017,8 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setHidePttPanel(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -991,8 +1039,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (ui.scanningFavorites) PanelHigh else Amber,
-                                contentColor = if (ui.scanningFavorites) TextPrimary else Color(0xFF221400)
+                                containerColor = PanelHighest,
+                                contentColor = TextPrimary
                             )
                         ) {
                             Text(
@@ -1041,13 +1089,13 @@ fun SettingsScreen(
                                             "当前按键：${hardwarePttKeyLabel(ui.settings.hardwareScanKeyCode)}"
                                         else -> "未设置 · 支持音量键、耳机按键等"
                                     },
-                                    color = if (ui.capturingScanKey) Amber else TextMuted,
+                                    color = if (ui.capturingScanKey) TextPrimary else TextMuted,
                                     fontSize = 11.sp
                                 )
                             }
                             if (ui.settings.hardwareScanKeyCode != 0 && !ui.capturingScanKey) {
                                 TextButton(onClick = { viewModel.clearHardwareScanKey() }) {
-                                    Text("清除设置", color = Amber, fontSize = 12.sp)
+                                    Text("清除设置", color = TextPrimary, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -1065,8 +1113,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -1106,7 +1154,7 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAprsEnabled(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
+                                    checkedTrackColor = PanelHighest,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke
                                 )
@@ -1181,8 +1229,8 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(14.dp),
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text("立即发送 APRS 信标", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -1212,7 +1260,7 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAprsBeaconAuto(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
+                                    checkedTrackColor = PanelHighest,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke
                                 )
@@ -1269,7 +1317,7 @@ fun SettingsScreen(
                                     ui.aprsIsDetail,
                                     color = when {
                                         connected -> SignalGreen
-                                        connecting -> Amber
+                                        connecting -> TextSecondary
                                         ui.aprsIsState == "error" -> Danger
                                         else -> TextMuted
                                     },
@@ -1286,8 +1334,8 @@ fun SettingsScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(horizontal = 0.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Amber,
-                                    contentColor = Color(0xFF221400)
+                                    containerColor = PanelHighest,
+                contentColor = TextPrimary,
                                 )
                             ) {
                                 Text(
@@ -1416,7 +1464,7 @@ fun SettingsScreen(
                                     }
                                 }
                             ) {
-                                Text("生成", color = Amber, fontSize = 12.sp)
+                                Text("生成", color = TextPrimary, fontSize = 12.sp)
                             }
                         }
                         Spacer(Modifier.height(8.dp))
@@ -1449,7 +1497,7 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAprsIsAutoConnect(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
+                                    checkedTrackColor = PanelHighest,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke
                                 )
@@ -1511,8 +1559,8 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -1556,8 +1604,8 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -1600,8 +1648,8 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setTailToneEnabled(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -1690,8 +1738,8 @@ fun SettingsScreen(
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Amber,
-                                    contentColor = Color(0xFF221400)
+                                    containerColor = PanelHighest,
+                contentColor = TextPrimary,
                                 )
                             ) {
                                 Text("上传自定义音频", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -1720,7 +1768,7 @@ fun SettingsScreen(
                                 }
                                 Text(
                                     "${ui.settings.tailToneVolume}%",
-                                    color = Amber,
+                                    color = TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1730,11 +1778,7 @@ fun SettingsScreen(
                                 onValueChange = { viewModel.setTailToneVolume(it.roundToInt()) },
                                 valueRange = 50f..200f,
                                 steps = 29,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Amber,
-                                    activeTrackColor = Amber,
-                                    inactiveTrackColor = Stroke
-                                )
+                                colors = sliderColors()
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -1754,12 +1798,12 @@ fun SettingsScreen(
                                     val selected = ui.settings.tailToneSeconds == seconds
                                     Text(
                                         text = "${seconds}秒",
-                                        color = if (selected) Color(0xFF221400) else TextSecondary,
+                                        color = if (selected) TextPrimary else TextSecondary,
                                         fontSize = 12.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) Amber else PanelHigh)
+                                            .background(if (selected) PanelHighest else PanelHigh)
                                             .clickable { viewModel.setTailToneSeconds(seconds) }
                                             .padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
@@ -1825,7 +1869,7 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAutoUpdate24h(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
+                                    checkedTrackColor = PanelHighest,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke
                                 )
@@ -1863,8 +1907,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -1903,8 +1947,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -1943,8 +1987,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -1982,20 +2026,6 @@ fun SettingsScreen(
                             onCheckedChange = { viewModel.setCallPanelChineseCity(it) }
                         )
                         Spacer(Modifier.height(14.dp))
-                        CallPanelToggle(
-                            title = "国旗显示",
-                            subtitle = "在通联信息面板呼号前显示对方国旗",
-                            checked = ui.settings.callPanelFlag,
-                            onCheckedChange = { viewModel.setCallPanelFlag(it) }
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        CallPanelToggle(
-                            title = "呼号显示",
-                            subtitle = "左上角标题显示本机呼号，关闭时显示 HamDMR",
-                            checked = ui.settings.callsignDisplay,
-                            onCheckedChange = { viewModel.setCallsignDisplay(it) }
-                        )
-                        Spacer(Modifier.height(14.dp))
                         Column {
                             Text(
                                 "交替显示时间",
@@ -2014,12 +2044,12 @@ fun SettingsScreen(
                                     val selected = ui.settings.panelAlternateSeconds == seconds
                                     Text(
                                         text = label,
-                                        color = if (selected) Color(0xFF221400) else TextSecondary,
+                                        color = if (selected) TextPrimary else TextSecondary,
                                         fontSize = 12.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) Amber else PanelHigh)
+                                            .background(if (selected) PanelHighest else PanelHigh)
                                             .clickable { viewModel.setPanelAlternateSeconds(seconds) }
                                             .padding(horizontal = 14.dp, vertical = 6.dp)
                                     )
@@ -2077,8 +2107,8 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -2115,8 +2145,8 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setKeepScreenOn(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Ink,
-                                    checkedTrackColor = Amber,
-                                    checkedBorderColor = Amber,
+                                    checkedTrackColor = PanelHighest,
+                                    checkedBorderColor = Stroke,
                                     uncheckedThumbColor = TextSecondary,
                                     uncheckedTrackColor = Stroke,
                                     uncheckedBorderColor = Stroke
@@ -2160,7 +2190,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 "https://github.com/joe-hu9/HamDMR/releases/",
-                                color = Amber,
+                                color = TextPrimary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp,
                                 modifier = Modifier
@@ -2183,8 +2213,8 @@ fun SettingsScreen(
                                 .height(46.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text(
@@ -2201,7 +2231,7 @@ fun SettingsScreen(
                                 } else {
                                     "当前已是最新版本"
                                 },
-                                color = if (ui.updateStatus.hasUpdate) Amber else TextMuted,
+                                color = if (ui.updateStatus.hasUpdate) TextPrimary else TextMuted,
                                 fontSize = 12.sp
                             )
                         }
@@ -2215,8 +2245,8 @@ fun SettingsScreen(
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Amber,
-                                    contentColor = Color(0xFF221400)
+                                    containerColor = PanelHighest,
+                contentColor = TextPrimary,
                                 )
                             ) {
                                 val percent = if (ui.updateStatus.downloading && ui.updateStatus.total > 0) {
@@ -2321,31 +2351,36 @@ private fun SettingsMenu(ui: UiState, onSelect: (SettingsPage) -> Unit) {
             title = "账号与连接",
             subtitle = "配置 · 连接服务器",
             onClick = { onSelect(SettingsPage.GROUP_ACCOUNT) },
-            bordered = true
+            bordered = true,
+            icon = Icons.Filled.Person
         )
         SettingsMenuItem(
             title = "通联与音频",
             subtitle = "PTT 按键 · 扫描 · APRS · 音频",
             onClick = { onSelect(SettingsPage.GROUP_AV) },
-            bordered = true
+            bordered = true,
+            icon = Icons.Filled.Mic
         )
         SettingsMenuItem(
             title = "显示",
             subtitle = "地图 · 通联面板 · 屏幕常亮",
             onClick = { onSelect(SettingsPage.GROUP_DISPLAY) },
-            bordered = true
+            bordered = true,
+            icon = Icons.Filled.Palette
         )
         SettingsMenuItem(
             title = "数据",
             subtitle = "DMR 数据 · 缓存 · 录音",
             onClick = { onSelect(SettingsPage.GROUP_DATA) },
-            bordered = true
+            bordered = true,
+            icon = Icons.Filled.Storage
         )
         SettingsMenuItem(
             title = "系统与信息",
             subtitle = "后台运行 · 协议与声码器 · 关于",
             onClick = { onSelect(SettingsPage.GROUP_SYS) },
-            bordered = true
+            bordered = true,
+            icon = Icons.Filled.Settings
         )
     }
 }
@@ -2382,8 +2417,8 @@ private fun CallPanelToggle(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Ink,
-                checkedTrackColor = Amber,
-                checkedBorderColor = Amber,
+                checkedTrackColor = PanelHighest,
+                checkedBorderColor = Stroke,
                 uncheckedThumbColor = TextSecondary,
                 uncheckedTrackColor = Stroke,
                 uncheckedBorderColor = Stroke
@@ -2432,10 +2467,10 @@ private fun DmrDataUpdateItem(
             shape = RoundedCornerShape(12.dp),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Amber,
-                contentColor = Color(0xFF221400),
+                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                 disabledContainerColor = PanelHigh,
-                disabledContentColor = TextSecondary
+                disabledContentColor = TextMuted
             )
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2457,7 +2492,8 @@ private fun SettingsMenuItem(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    bordered: Boolean = false
+    bordered: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     val row: @Composable () -> Unit = {
         Row(
@@ -2468,6 +2504,14 @@ private fun SettingsMenuItem(
                 .padding(horizontal = 4.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(32.dp).padding(end = 6.dp)
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
@@ -2536,15 +2580,15 @@ private fun PttModeOption(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Amber.copy(alpha = 0.16f) else PanelHigh)
-            .border(1.dp, if (selected) Amber else Stroke, RoundedCornerShape(12.dp))
+            .background(if (selected) PanelHighest else PanelHigh)
+            .border(1.dp, if (selected) TextPrimary else Stroke, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             title,
-            color = if (selected) Amber else TextSecondary,
+            color = if (selected) TextPrimary else TextSecondary,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
@@ -2634,8 +2678,8 @@ private fun SelectorCard(
         }
         Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("更换", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = Amber, modifier = Modifier.size(18.dp))
+            Text("更换", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -2645,10 +2689,10 @@ private fun TgQuickChip(tg: Talkgroup, selected: Boolean, favorite: Boolean, onC
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) Amber.copy(alpha = 0.18f) else PanelHigh)
+            .background(if (selected) PanelHighest else PanelHigh)
             .border(
                 1.dp,
-                if (selected) Amber.copy(alpha = 0.7f) else Stroke.copy(alpha = 0.7f),
+                if (selected) TextPrimary else Stroke.copy(alpha = 0.7f),
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
@@ -2659,21 +2703,21 @@ private fun TgQuickChip(tg: Talkgroup, selected: Boolean, favorite: Boolean, onC
             Icon(
                 Icons.Filled.Star,
                 contentDescription = "已收藏",
-                tint = Amber,
+                tint = TextPrimary,
                 modifier = Modifier.size(12.dp)
             )
             Spacer(Modifier.width(3.dp))
         }
         Text(
             "TG ${tg.id}",
-            color = if (selected) Amber else TextSecondary,
+            color = if (selected) TextPrimary else TextSecondary,
             fontFamily = FontFamily.Monospace,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
         if (selected) {
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Filled.Check, contentDescription = null, tint = Amber, modifier = Modifier.size(13.dp))
+            Icon(Icons.Filled.Check, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(13.dp))
         }
     }
 }
@@ -2701,11 +2745,11 @@ private fun InfoLine(label: String, value: String) {
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextPrimary,
     unfocusedTextColor = TextPrimary,
-    focusedBorderColor = Amber,
+    focusedBorderColor = TextPrimary,
     unfocusedBorderColor = Stroke,
-    focusedLabelColor = Amber,
+    focusedLabelColor = TextPrimary,
     unfocusedLabelColor = TextSecondary,
-    cursorColor = Amber,
+    cursorColor = TextPrimary,
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent,
     errorBorderColor = Danger,
@@ -2714,8 +2758,8 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 private fun sliderColors() = SliderDefaults.colors(
-    thumbColor = Amber,
-    activeTrackColor = Amber,
+    thumbColor = TextPrimary,
+    activeTrackColor = PanelHighest,
     inactiveTrackColor = Stroke,
     activeTickColor = Color.Transparent,
     inactiveTickColor = Color.Transparent
@@ -2877,8 +2921,8 @@ private fun CustomServerDialog(
                             .height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Amber,
-                            contentColor = Color(0xFF221400)
+                            containerColor = PanelHighest,
+                contentColor = TextPrimary,
                         )
                     ) {
                         Text("保存并使用", fontWeight = FontWeight.Bold)
@@ -3064,7 +3108,7 @@ private fun CustomServerConfigDialog(
                     }
                 }
                 Text(
-                    "选择静态组订阅到时隙1、时隙2或两个时隙",
+                    "选择通话组订阅到时隙1、时隙2或两个时隙",
                     color = TextMuted,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 3.dp)
@@ -3077,7 +3121,7 @@ private fun CustomServerConfigDialog(
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("静态组") },
+                    label = { Text("通话组") },
                     placeholder = { Text("例如 91 或 91,92", color = TextMuted) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -3143,8 +3187,8 @@ private fun CustomServerConfigDialog(
                             .height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Amber,
-                            contentColor = Color(0xFF221400)
+                            containerColor = PanelHighest,
+                contentColor = TextPrimary,
                         )
                     ) {
                         Text(if (existing != null) "保存修改" else "保存并使用", fontWeight = FontWeight.Bold)
@@ -3216,7 +3260,7 @@ private fun MasterPickerDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) Amber.copy(alpha = 0.12f) else Color.Transparent)
+                                    .background(if (selected) PanelHighest else Color.Transparent)
                                     .clickable { onSelect(master) }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -3225,7 +3269,7 @@ private fun MasterPickerDialog(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             if (master.isCustom) "自定义" else master.id.toString(),
-                                            color = if (selected) Amber else TextPrimary,
+                                            color = if (selected) TextPrimary else TextPrimary,
                                             fontFamily = if (master.isCustom) FontFamily.Default else FontFamily.Monospace,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
@@ -3240,7 +3284,7 @@ private fun MasterPickerDialog(
                                     }
                                     val detailText = if (master.isCustom) {
                                         val staticText = HomebrewOptions.normalizeStatic(master.options).ifBlank { "未设置" }
-                                        "${master.address}:${master.port} · 静态组 $staticText"
+                                        "${master.address}:${master.port} · 通话组 $staticText"
                                     } else {
                                         "${master.address}:${master.port} · ODTP"
                                     }
@@ -3278,7 +3322,7 @@ private fun MasterPickerDialog(
                                     }
                                 }
                                 if (selected) {
-                                    Icon(Icons.Filled.Check, contentDescription = "当前", tint = Amber, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.Check, contentDescription = "当前", tint = TextPrimary, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -3404,8 +3448,8 @@ internal fun TalkgroupPickerDialog(
                             contentPadding = PaddingValues(horizontal = 10.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Amber,
-                                contentColor = Color(0xFF221400)
+                                containerColor = PanelHighest,
+                contentColor = TextPrimary,
                             )
                         ) {
                             Text("新建", fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -3433,14 +3477,14 @@ internal fun TalkgroupPickerDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) Amber.copy(alpha = 0.12f) else Color.Transparent)
+                                    .background(if (selected) PanelHighest else Color.Transparent)
                                     .clickable { onSelect(tg) }
                                     .padding(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     tg.id.toString(),
-                                    color = if (selected) Amber else TextPrimary,
+                                    color = if (selected) TextPrimary else TextPrimary,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
@@ -3455,7 +3499,7 @@ internal fun TalkgroupPickerDialog(
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (selected) {
-                                    Icon(Icons.Filled.Check, contentDescription = "当前", tint = Amber, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.Check, contentDescription = "当前", tint = TextPrimary, modifier = Modifier.size(18.dp))
                                 }
                                 if (onEditCustom != null && tg.id in customIds) {
                                     IconButton(
@@ -3496,7 +3540,7 @@ internal fun TalkgroupPickerDialog(
                                     Icon(
                                         Icons.Filled.Autorenew,
                                         contentDescription = if (markScan) "取消扫描" else "添加扫描",
-                                        tint = if (markScan) Amber else TextMuted,
+                                        tint = if (markScan) TextPrimary else TextMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -3507,7 +3551,7 @@ internal fun TalkgroupPickerDialog(
                                     Icon(
                                         imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                         contentDescription = if (favorite) "取消收藏" else "收藏",
-                                        tint = if (favorite) Amber else TextMuted,
+                                        tint = if (favorite) TextPrimary else TextMuted,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -3574,7 +3618,7 @@ internal fun TalkgroupPickerDialog(
                         }
                     }
                 ) {
-                    Text("保存", color = Amber, fontWeight = FontWeight.Bold)
+                    Text("保存", color = TextPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -3602,7 +3646,7 @@ private fun PickerHeader(
         if (onRefresh != null) {
             IconButton(onClick = onRefresh, enabled = !refreshing) {
                 if (refreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Amber)
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = TextPrimary)
                 } else {
                     Icon(Icons.Filled.Refresh, contentDescription = "刷新", tint = TextSecondary)
                 }

@@ -42,12 +42,14 @@ class SettingsStore(context: Context) {
         panelAlternateSeconds = prefs.getInt("panel_alternate_seconds", 2).coerceIn(1, 10),
         callPanelChineseCity = prefs.getBoolean("call_panel_chinese_city", true),
         callPanelMap = prefs.getBoolean("call_panel_map", true),
+        theme = prefs.getString("theme", "DEFAULT") ?: "DEFAULT",
+        mapDarkMode = prefs.getBoolean("map_dark_mode", false),
         mapShowBothPositions = prefs.getBoolean("map_show_both_positions", false),
         callPanelFlag = prefs.getBoolean("call_panel_flag", true),
-        callsignDisplay = prefs.getBoolean("callsign_display", false),
+        callsignDisplay = prefs.getBoolean("callsign_display", true),
         recordingEnabled = prefs.getBoolean("recording_enabled", false),
         tailToneEnabled = prefs.getBoolean("tail_tone_enabled", false),
-        tailToneType = normalizeTailToneType(prefs.getString("tail_tone_type", "ROOSTER")),
+        tailToneType = normalizeTailToneType(prefs.getString("tail_tone_type", "MDC1200")),
         tailToneSeconds = prefs.getInt("tail_tone_seconds", 3).coerceIn(1, 5),
         tailToneVolume = prefs.getInt("tail_tone_volume", 100).coerceIn(50, 200),
         tailToneCustomAudios = decodeTailToneAudios(prefs),
@@ -192,6 +194,8 @@ class SettingsStore(context: Context) {
             .putInt("panel_alternate_seconds", settings.panelAlternateSeconds)
             .putBoolean("call_panel_chinese_city", settings.callPanelChineseCity)
             .putBoolean("call_panel_map", settings.callPanelMap)
+            .putString("theme", settings.theme)
+            .putBoolean("map_dark_mode", settings.mapDarkMode)
             .putBoolean("map_show_both_positions", settings.mapShowBothPositions)
             .putBoolean("call_panel_flag", settings.callPanelFlag)
             .putBoolean("callsign_display", settings.callsignDisplay)
