@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 热更新安装包存放目录：filesDir/update/ -->
+    <files-path
+        name="update_apk"
+        path="update/" />
+</paths>
