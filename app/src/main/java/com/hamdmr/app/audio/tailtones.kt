@@ -38,6 +38,8 @@ object TailTones {
     ): ShortArray {
         val duration = seconds.coerceIn(1, MAX_SECONDS.toInt())
         val isCustom = type == "CUSTOM" && customPath.isNotBlank()
+        // 自定义音频按原始声音播放：不截取能量片段、不做归一化
+        val keepOriginal = isCustom
         val source = if (isCustom) "CUSTOM@$customPath" else type
         val key = "$source:$duration"
         cache[key]?.let { return it }
@@ -47,7 +49,7 @@ object TailTones {
         val failedKey = "decode:$source"
         if (!decodeFailed.contains(failedKey)) {
             val decoded = if (isCustom) {
-                runCatching { decodeFile(customPath, duration) }.getOrNull()
+                runCatching { decodeFile(customPath, duration, keepOriginal = true) }.getOrNull()
             } else {
                 val id = rawId(context, type)
                 if (id != 0) runCatching { decodeRaw(context, id, duration) }.getOrNull() else null
@@ -137,26 +139,30 @@ object TailTones {
             context.resources.openRawResourceFd(resId)?.use { afd ->
                 extractor.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             } ?: return null
-            return decodeExtractor(extractor, maxSeconds)
+            return decodeExtractor(extractor, maxSeconds, keepOriginal = false)
         } finally {
             runCatching { extractor.release() }
         }
     }
 
-    /** 解码用户上传的音频文件（常见格式由系统解码器支持） */
-    private fun decodeFile(path: String, maxSeconds: Int): ShortArray? {
+    /** 解码用户上传的音频文件（常见格式由系统解码器支持）；keepOriginal 时按原始声音输出 */
+    private fun decodeFile(path: String, maxSeconds: Int, keepOriginal: Boolean): ShortArray? {
         val file = java.io.File(path)
         if (!file.exists() || file.length() == 0L) return null
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(path)
-            return decodeExtractor(extractor, maxSeconds)
+            return decodeExtractor(extractor, maxSeconds, keepOriginal)
         } finally {
             runCatching { extractor.release() }
         }
     }
 
-    private fun decodeExtractor(extractor: MediaExtractor, maxSeconds: Int): ShortArray? {
+    private fun decodeExtractor(
+        extractor: MediaExtractor,
+        maxSeconds: Int,
+        keepOriginal: Boolean
+    ): ShortArray? {
             var trackIndex = -1
             var format: MediaFormat? = null
             for (i in 0 until extractor.trackCount) {
@@ -248,11 +254,19 @@ object TailTones {
                     (sum / channels).toShort()
                 }
             }
-            return resampleAndTrim(mono, sourceRate, maxSeconds)
+            return resampleAndTrim(mono, sourceRate, maxSeconds, keepOriginal)
     }
 
-    /** 降采样到 8kHz，截取能量最强的指定秒数，并做归一化与淡入淡出。 */
-    private fun resampleAndTrim(mono: ShortArray, sourceRate: Int, maxSeconds: Int): ShortArray {
+    /**
+     * 降采样到 8kHz；内建录音截取能量最强的指定秒数并归一化，
+     * 自定义音频（keepOriginal）从开头按原始音量播放，仅加淡入淡出防爆音。
+     */
+    private fun resampleAndTrim(
+        mono: ShortArray,
+        sourceRate: Int,
+        maxSeconds: Int,
+        keepOriginal: Boolean
+    ): ShortArray {
         val targetCount = minOf(
             (mono.size * VoiceCapture.SAMPLE_RATE.toDouble() / sourceRate).toInt(),
             (maxSeconds * VoiceCapture.SAMPLE_RATE)
@@ -280,10 +294,24 @@ object TailTones {
                 start += WINDOW_STEP
             }
         }
-        val slice = if (bestStart == 0 && window.size == targetCount) {
+        val slice = if (keepOriginal) {
+            // 原始声音：从头播放，不搜索能量最强片段
+            if (resampled.size <= targetCount) resampled else resampled.copyOfRange(0, targetCount)
+        } else if (bestStart == 0 && window.size == targetCount) {
             window
         } else {
             resampled.copyOfRange(bestStart, (bestStart + targetCount).coerceAtMost(resampled.size))
+        }
+        if (keepOriginal) {
+            // 原始音量输出：仅钳位与 5ms 淡入淡出，不做峰值归一化
+            val fade = (VoiceCapture.SAMPLE_RATE * 0.005).toInt().coerceAtLeast(1)
+            return ShortArray(slice.size) { i ->
+                var value: Int = slice[i].toInt()
+                if (i < fade) value = (value * i.toFloat() / fade).toInt()
+                val tailIndex = slice.size - 1 - i
+                if (tailIndex < fade) value = (value * tailIndex.toFloat() / fade).toInt()
+                value.coerceIn(-32768, 32767).toShort()
+            }
         }
         var peak = 0
         for (sample in slice) peak = maxOf(peak, abs(sample.toInt()))

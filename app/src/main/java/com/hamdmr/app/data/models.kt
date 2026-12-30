@@ -87,6 +87,11 @@ data class WeatherForecast(
         }
 }
 
+data class TailToneAudio(
+    val name: String,
+    val path: String
+)
+
 data class AppSettings(
     val dmrId: Int = 0,
     val password: String = "",
@@ -154,7 +159,11 @@ data class AppSettings(
     val tailToneEnabled: Boolean = false,
     val tailToneType: String = "ROOSTER",
     val tailToneSeconds: Int = 3,
-    val tailToneCustomName: String = "",
+    /** 尾音音量百分比（50–200，默认 100） */
+    val tailToneVolume: Int = 100,
+    /** 用户上传的自定义尾音列表（可多个） */
+    val tailToneCustomAudios: List<TailToneAudio> = emptyList(),
+    /** 当前选中的自定义尾音文件路径 */
     val tailToneCustomPath: String = "",
     val customTalkgroups: List<Talkgroup> = emptyList()
 ) {

@@ -49,7 +49,8 @@ class SettingsStore(context: Context) {
         tailToneEnabled = prefs.getBoolean("tail_tone_enabled", false),
         tailToneType = normalizeTailToneType(prefs.getString("tail_tone_type", "ROOSTER")),
         tailToneSeconds = prefs.getInt("tail_tone_seconds", 3).coerceIn(1, 5),
-        tailToneCustomName = prefs.getString("tail_tone_custom_name", "") ?: "",
+        tailToneVolume = prefs.getInt("tail_tone_volume", 100).coerceIn(50, 200),
+        tailToneCustomAudios = decodeTailToneAudios(prefs),
         tailToneCustomPath = prefs.getString("tail_tone_custom_path", "") ?: "",
         autoDownloadData = prefs.getBoolean("auto_download_data", true),
         pttToggle = prefs.getBoolean("ptt_toggle", false),
@@ -100,6 +101,34 @@ class SettingsStore(context: Context) {
     private fun normalizeTailToneType(stored: String?): String = when (stored) {
         "ROOSTER", "COW", "MDC1200", "CUSTOM" -> stored
         else -> "ROOSTER"
+    }
+
+    /** 自定义尾音列表：新键不存在时迁移旧版单个自定义音频（name+path） */
+    private fun decodeTailToneAudios(prefs: android.content.SharedPreferences): List<TailToneAudio> {
+        val stored = prefs.getString("tail_tone_custom_audios", null)
+        if (stored != null) {
+            return runCatching {
+                val array = org.json.JSONArray(stored)
+                (0 until array.length()).mapNotNull { i ->
+                    val obj = array.optJSONObject(i) ?: return@mapNotNull null
+                    val path = obj.optString("path")
+                    if (path.isBlank()) null else TailToneAudio(obj.optString("name"), path)
+                }
+            }.getOrDefault(emptyList())
+        }
+        // 旧版迁移：单文件 tail_tone_custom_path + tail_tone_custom_name
+        val legacyPath = prefs.getString("tail_tone_custom_path", "") ?: ""
+        if (legacyPath.isBlank()) return emptyList()
+        val legacyName = prefs.getString("tail_tone_custom_name", "") ?: ""
+        return listOf(TailToneAudio(legacyName, legacyPath))
+    }
+
+    private fun encodeTailToneAudios(audios: List<TailToneAudio>): String {
+        val array = org.json.JSONArray()
+        audios.forEach { audio ->
+            array.put(org.json.JSONObject().put("name", audio.name).put("path", audio.path))
+        }
+        return array.toString()
     }
 
     /**
@@ -170,7 +199,8 @@ class SettingsStore(context: Context) {
             .putBoolean("tail_tone_enabled", settings.tailToneEnabled)
             .putString("tail_tone_type", settings.tailToneType)
             .putInt("tail_tone_seconds", settings.tailToneSeconds)
-            .putString("tail_tone_custom_name", settings.tailToneCustomName)
+            .putInt("tail_tone_volume", settings.tailToneVolume)
+            .putString("tail_tone_custom_audios", encodeTailToneAudios(settings.tailToneCustomAudios))
             .putString("tail_tone_custom_path", settings.tailToneCustomPath)
             .putBoolean("auto_download_data", settings.autoDownloadData)
             .putBoolean("ptt_toggle", settings.pttToggle)

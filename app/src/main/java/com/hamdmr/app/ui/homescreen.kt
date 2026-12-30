@@ -1683,9 +1683,9 @@ private val CallLogTitleHeight = 38.dp
 
 /** 通联记录每列的固定权重，保证同一字段在所有行中列边界严格对齐 */
 private fun logColumnWeight(field: String): Float = when (field) {
-    "TIME" -> 0.95f
+    "TIME" -> 1.00f
     "CALLSIGN" -> 1.30f
-    "NAME" -> 1.05f
+    "NAME" -> 1.00f
     "ALIAS" -> 0.9f
     "DURATION" -> 0.5f
     "TALKGROUP" -> 0.80f

@@ -1610,10 +1610,14 @@ fun SettingsScreen(
                         }
                         if (ui.settings.tailToneEnabled) {
                             var tailExpanded by remember { mutableStateOf(false) }
+                            val customAudios = ui.settings.tailToneCustomAudios
                             val customSelected = ui.settings.tailToneType == "CUSTOM" &&
-                                ui.settings.tailToneCustomName.isNotBlank()
+                                ui.settings.tailToneCustomPath.isNotBlank()
+                            val selectedCustomName = customAudios.firstOrNull {
+                                it.path == ui.settings.tailToneCustomPath
+                            }?.name
                             val tailLabel = if (customSelected) {
-                                "自定义：${ui.settings.tailToneCustomName}"
+                                "自定义：${selectedCustomName ?: "已选音频"}"
                             } else {
                                 TailTones.options.firstOrNull {
                                     it.first == ui.settings.tailToneType
@@ -1640,18 +1644,38 @@ fun SettingsScreen(
                                     onDismissRequest = { tailExpanded = false },
                                     containerColor = PanelHigh
                                 ) {
-                                    if (ui.settings.tailToneCustomName.isNotBlank()) {
+                                    customAudios.forEach { audio ->
                                         DropdownMenuItem(
-                                            text = { Text("自定义：${ui.settings.tailToneCustomName}") },
+                                            text = {
+                                                Text(
+                                                    if (customSelected && audio.path == ui.settings.tailToneCustomPath) {
+                                                        "自定义：${audio.name}"
+                                                    } else {
+                                                        audio.name
+                                                    },
+                                                    color = TextPrimary
+                                                )
+                                            },
                                             onClick = {
-                                                viewModel.setTailToneType("CUSTOM")
+                                                viewModel.setTailToneCustomSelected(audio.path)
                                                 tailExpanded = false
+                                            },
+                                            trailingIcon = {
+                                                IconButton(onClick = {
+                                                    viewModel.deleteTailToneCustom(audio.path)
+                                                }) {
+                                                    Icon(
+                                                        Icons.Filled.DeleteOutline,
+                                                        contentDescription = "删除",
+                                                        tint = Color(0xFFE05555)
+                                                    )
+                                                }
                                             }
                                         )
                                     }
                                     TailTones.options.forEach { (id, label) ->
                                         DropdownMenuItem(
-                                            text = { Text(label) },
+                                            text = { Text(label, color = TextPrimary) },
                                             onClick = {
                                                 viewModel.setTailToneType(id)
                                                 tailExpanded = false
@@ -1669,12 +1693,45 @@ fun SettingsScreen(
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "支持常见音频格式（mp3 / wav / m4a / aac / ogg / flac 等），导入后自动截取能量最强的片段；MDC1200 信令携带本机 DMR ID 作为识别码。",
+                                "支持常见音频格式（mp3 / wav / m4a / aac / ogg / flac 等），可上传多个，按原始声音播放，列表内可删除；MDC1200 信令携带本机 DMR ID 作为识别码。",
                                 color = TextMuted,
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp
                             )
                             Spacer(Modifier.height(12.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "尾音音量",
+                                        color = TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        "尾音发送音量，默认 100%",
+                                        color = TextMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Text(
+                                    "${ui.settings.tailToneVolume}%",
+                                    color = Amber,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Slider(
+                                value = ui.settings.tailToneVolume.toFloat(),
+                                onValueChange = { viewModel.setTailToneVolume(it.roundToInt()) },
+                                valueRange = 50f..200f,
+                                steps = 29,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = Amber,
+                                    activeTrackColor = Amber,
+                                    inactiveTrackColor = Stroke
+                                )
+                            )
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 "尾音时长",
                                 color = TextPrimary,
@@ -1705,7 +1762,7 @@ fun SettingsScreen(
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "尾音为真实录音，来自 Wikimedia Commons 自由许可音频；播放时自动截取能量最强的片段。",
+                                "公鸡、牛叫声为真实录音（Wikimedia Commons 自由许可），播放时自动截取能量最强的片段；自定义音频按原始声音完整播放。",
                                 color = TextMuted,
                                 fontSize = 10.sp,
                                 lineHeight = 14.sp
@@ -2089,6 +2146,30 @@ fun SettingsScreen(
                         InfoLine("作者", "BH6BGF（微信同号）")
                         InfoLine("邮箱", "huzuwei@msn.com")
                         Spacer(Modifier.height(10.dp))
+                        Row(modifier = Modifier.padding(vertical = 4.dp)) {
+                            Text(
+                                "下载地址",
+                                color = TextMuted,
+                                fontSize = 11.sp,
+                                modifier = Modifier.width(58.dp)
+                            )
+                            Text(
+                                "https://github.com/joe-hu9/HamDMR/releases/",
+                                color = Amber,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        val intent = Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://github.com/joe-hu9/HamDMR/releases/")
+                                        )
+                                        context.startActivity(intent)
+                                    }
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = { viewModel.checkForUpdate(manual = true) },
                             enabled = !ui.updateStatus.checking,
@@ -2150,30 +2231,6 @@ fun SettingsScreen(
                                 color = TextMuted,
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Row(modifier = Modifier.padding(vertical = 4.dp)) {
-                            Text(
-                                "下载地址",
-                                color = TextMuted,
-                                fontSize = 11.sp,
-                                modifier = Modifier.width(58.dp)
-                            )
-                            Text(
-                                "https://github.com/joe-hu9/HamDMR/releases/",
-                                color = Amber,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("https://github.com/joe-hu9/HamDMR/releases/")
-                                        )
-                                        context.startActivity(intent)
-                                    }
                             )
                         }
                     }

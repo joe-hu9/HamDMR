@@ -2033,6 +2033,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
                 if (sendTerminator && withTailTone && _ui.value.settings.tailToneEnabled) {
                     tailStarted = true
                     val tailType = _ui.value.settings.tailToneType
+                    val tailVolume = _ui.value.settings.tailToneVolume / 100f
                     tailToneJob = viewModelScope.launch(Dispatchers.IO) {
                         try {
                             val pcm = TailTones.load(
@@ -2047,6 +2048,12 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
                                 val block = ShortArray(VoiceCapture.BLOCK_SAMPLES)
                                 val count = minOf(block.size, pcm.size - offset)
                                 System.arraycopy(pcm, offset, block, 0, count)
+                                if (tailVolume != 1f) {
+                                    for (i in 0 until count) {
+                                        block[i] = (block[i] * tailVolume)
+                                            .roundToInt().coerceIn(-32768, 32767).toShort()
+                                    }
+                                }
                                 val payload = encodeTailBlock(block) ?: break
                                 val canSend = synchronized(callLock) {
                                     val current = _ui.value.activeCall
@@ -3269,11 +3276,26 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
         _ui.update { it.copy(settings = updated) }
     }
 
-    /** 导入用户选择的音频文件作为自定义尾音（复制到应用内部存储，避免授权失效） */
+    /** 选中列表中的某个自定义尾音 */
+    fun setTailToneCustomSelected(path: String) {
+        val current = _ui.value.settings
+        if (current.tailToneCustomAudios.none { it.path == path }) return
+        val updated = current.copy(tailToneType = "CUSTOM", tailToneCustomPath = path)
+        store.saveSettings(updated)
+        _ui.update { it.copy(settings = updated) }
+    }
+
+    /** 导入用户选择的音频文件到自定义尾音列表（复制到应用内部存储，避免授权失效） */
     fun importTailToneCustom(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             val app = getApplication<Application>()
-            val target = java.io.File(app.filesDir, "tail_tone_custom")
+            val dir = java.io.File(app.filesDir, "tail_tone_custom").apply { mkdirs() }
+            val name = resolveAudioDisplayName(app, uri).ifBlank { "自定义音频" }
+            val suffix = if (name.contains('.')) name.substringAfterLast('.', "") else ""
+            val target = java.io.File(
+                dir,
+                "tail_${System.currentTimeMillis()}" + (if (suffix.isNotBlank()) ".$suffix" else "")
+            )
             val copied = runCatching {
                 app.contentResolver.openInputStream(uri)?.use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
@@ -3284,17 +3306,44 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
                 launchEmit("导入音频失败，请重试或更换文件")
                 return@launch
             }
-            val name = resolveAudioDisplayName(app, uri)
             TailTones.clearCache()
             val updated = _ui.value.settings.copy(
                 tailToneType = "CUSTOM",
-                tailToneCustomName = name,
-                tailToneCustomPath = target.absolutePath
+                tailToneCustomPath = target.absolutePath,
+                tailToneCustomAudios = _ui.value.settings.tailToneCustomAudios +
+                    com.hamdmr.app.data.TailToneAudio(name, target.absolutePath)
             )
             store.saveSettings(updated)
             _ui.update { it.copy(settings = updated) }
-            launchEmit("已选择自定义尾音：$name")
+            launchEmit("已添加自定义尾音：$name")
         }
+    }
+
+    /** 删除列表中的自定义尾音；若删除的是当前选中项则回落到公鸡叫声 */
+    fun deleteTailToneCustom(path: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = _ui.value.settings
+            val removed = current.tailToneCustomAudios.firstOrNull { it.path == path } ?: return@launch
+            runCatching { java.io.File(path).delete() }
+            TailTones.clearCache()
+            val isSelected = current.tailToneCustomPath == path
+            val updated = current.copy(
+                tailToneCustomAudios = current.tailToneCustomAudios.filterNot { it.path == path },
+                tailToneCustomPath = if (isSelected) "" else current.tailToneCustomPath,
+                tailToneType = if (isSelected) "ROOSTER" else current.tailToneType
+            )
+            store.saveSettings(updated)
+            _ui.update { it.copy(settings = updated) }
+            launchEmit("已删除自定义尾音：${removed.name}")
+        }
+    }
+
+    /** 设置尾音音量百分比（50–200） */
+    fun setTailToneVolume(percent: Int) {
+        val volume = percent.coerceIn(50, 200)
+        val updated = _ui.value.settings.copy(tailToneVolume = volume)
+        store.saveSettings(updated)
+        _ui.update { it.copy(settings = updated) }
     }
 
     private fun resolveAudioDisplayName(app: Application, uri: Uri): String {
