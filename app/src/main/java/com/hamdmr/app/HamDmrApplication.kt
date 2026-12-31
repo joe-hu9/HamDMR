@@ -56,7 +56,11 @@ class HamDmrApplication : Application() {
                 return issuers.toTypedArray()
             }
         }
-        val sslContext = SSLContext.getInstance("TLS")
+        val sslContext = try {
+            SSLContext.getInstance("TLSv1.2")
+        } catch (e: Exception) {
+            SSLContext.getInstance("TLS")
+        }
         sslContext.init(null, arrayOf<TrustManager>(combined), null)
         SSLContext.setDefault(sslContext)
         HttpsURLConnection.setDefaultSSLSocketFactory(sslContext.socketFactory)

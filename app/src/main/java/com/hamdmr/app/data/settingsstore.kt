@@ -46,7 +46,7 @@ class SettingsStore(context: Context) {
         mapDarkMode = prefs.getBoolean("map_dark_mode", false),
         mapShowBothPositions = prefs.getBoolean("map_show_both_positions", false),
         callPanelFlag = prefs.getBoolean("call_panel_flag", true),
-        callsignDisplay = prefs.getBoolean("callsign_display", true),
+        callsignDisplay = prefs.getBoolean("callsign_display", false),
         recordingEnabled = prefs.getBoolean("recording_enabled", false),
         tailToneEnabled = prefs.getBoolean("tail_tone_enabled", false),
         tailToneType = normalizeTailToneType(prefs.getString("tail_tone_type", "MDC1200")),
@@ -101,7 +101,7 @@ class SettingsStore(context: Context) {
      * 尾音类型归一化：旧版本删除过的音效（如 HK_POLICE）回落为默认的公鸡叫声。
      */
     private fun normalizeTailToneType(stored: String?): String = when (stored) {
-        "ROOSTER", "COW", "MDC1200", "CUSTOM" -> stored
+        "ROOSTER", "COW", "SHEEP", "MDC1200", "CUSTOM" -> stored
         else -> "ROOSTER"
     }
 

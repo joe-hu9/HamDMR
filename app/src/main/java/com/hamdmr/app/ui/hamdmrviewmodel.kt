@@ -53,8 +53,10 @@ import com.hamdmr.app.protocol.LinkState
 import com.hamdmr.app.protocol.OdtpClient
 import com.hamdmr.app.protocol.OdtpListener
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -209,6 +211,8 @@ internal fun resolveVisibleTalkgroups(settings: AppSettings, all: List<Talkgroup
 class HamDmrViewModel(application: Application) : AndroidViewModel(application), OdtpListener {
     private val store = SettingsStore(application)
     private val repository = OfficialDataRepository()
+    /** 热更新下载专用独立作用域，不随 Activity/ViewModel 销毁取消 */
+    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private fun localDmrUsersFile() = java.io.File(getApplication<Application>().filesDir, "user.csv")
     private fun localDmrUsersCnFile() = java.io.File(getApplication<Application>().filesDir, "user_cn.csv")
 
@@ -613,7 +617,7 @@ class HamDmrViewModel(application: Application) : AndroidViewModel(application),
             it.copy(updateStatus = it.updateStatus.copy(downloading = true, downloaded = 0, total = 0))
         }
         val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
+        updateScope.launch {
             val result = runCatching {
                 val updateDir = java.io.File(app.filesDir, "update").apply { mkdirs() }
                 val file = java.io.File(updateDir, "HamDMR-v${status.latestVersion}.apk")

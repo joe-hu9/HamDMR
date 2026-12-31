@@ -583,7 +583,7 @@ private fun CallLogFieldsDialog(
                             colors = CheckboxDefaults.colors(
                                 checkedColor = TextPrimary,
                                 uncheckedColor = TextMuted,
-                                checkmarkColor = Color.White,
+                                checkmarkColor = Ink,
                                 disabledCheckedColor = TextPrimary.copy(alpha = 0.4f),
                                 disabledUncheckedColor = Stroke
                             )
@@ -953,7 +953,7 @@ private fun LiveCallCard(
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 modifier = Modifier
-                                    .weight(1f, fill = false)
+                                    .weight(1f)
                                     .basicMarquee(iterations = Int.MAX_VALUE)
                             )
                         }

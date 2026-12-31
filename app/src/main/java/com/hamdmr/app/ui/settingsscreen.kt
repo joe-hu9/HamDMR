@@ -364,7 +364,7 @@ fun SettingsScreen(
                             )
                             SettingsMenuItem(
                                 title = "通联面板",
-                                subtitle = "计时器 · 别名显示 · 中文城市",
+                                subtitle = "计时器 · 别名显示 · 中文城市 · 呼号显示",
                                 onClick = { pageKey = SettingsPage.CALL_PANEL.key }
                             )
                             SettingsMenuItem(
@@ -2032,6 +2032,13 @@ fun SettingsScreen(
                             subtitle = "根据 DMR ID 城市显示中文城市与省份，并与别名按设定间隔交替",
                             checked = ui.settings.callPanelChineseCity,
                             onCheckedChange = { viewModel.setCallPanelChineseCity(it) }
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        CallPanelToggle(
+                            title = "呼号显示",
+                            subtitle = "左上角标题显示本机呼号（关闭时显示 HamDMR）",
+                            checked = ui.settings.callsignDisplay,
+                            onCheckedChange = { viewModel.setCallsignDisplay(it) }
                         )
                         Spacer(Modifier.height(14.dp))
                         Column {

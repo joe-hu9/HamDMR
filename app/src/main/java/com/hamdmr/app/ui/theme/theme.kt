@@ -133,8 +133,13 @@ var TextSecondary: Color = DefaultPalette.textSecondary
 var TextMuted: Color = DefaultPalette.textMuted
 var Danger: Color = DefaultPalette.danger
 
+/** 当前主题 ID，供非 Composable 组件（如 osmdroid）判断配色 */
+var currentThemeId: String = "DEFAULT"
+    private set
+
 /** 按主题 ID 应用调色板到顶层颜色变量 */
 fun applyAppTheme(themeId: String) {
+    currentThemeId = themeId
     val p = paletteFor(themeId)
     Ink = p.ink
     InkDeep = p.inkDeep

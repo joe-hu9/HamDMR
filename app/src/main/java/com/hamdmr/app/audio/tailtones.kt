@@ -21,6 +21,7 @@ object TailTones {
     val options = listOf(
         "ROOSTER" to "公鸡叫声",
         "COW" to "牛叫声",
+        "SHEEP" to "羊叫声",
         "MDC1200" to "MDC1200 信令"
     )
 
@@ -404,6 +405,13 @@ object TailTones {
             0.92,
             listOf(
                 ToneEvent(0.0, 0.88, 165.0, 108.0, noise = 0.04, vibratoHz = 5.2, vibratoDepth = 0.035)
+            )
+        )
+        "SHEEP" -> render(
+            1.15,
+            listOf(
+                ToneEvent(0.00, 0.38, 720.0, 620.0, noise = 0.12, vibratoHz = 7.5, vibratoDepth = 0.06),
+                ToneEvent(0.42, 0.42, 680.0, 580.0, noise = 0.12, vibratoHz = 7.5, vibratoDepth = 0.06)
             )
         )
         else -> render(

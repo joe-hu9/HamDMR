@@ -158,7 +158,7 @@ data class AppSettings(
     val mapDarkMode: Boolean = false,
     val mapShowBothPositions: Boolean = false,
     val callPanelFlag: Boolean = true,
-    val callsignDisplay: Boolean = true,
+    val callsignDisplay: Boolean = false,
     val recordingEnabled: Boolean = false,
     val tailToneEnabled: Boolean = false,
     val tailToneType: String = "MDC1200",
