@@ -276,10 +276,18 @@ val HamDmrTypography = Typography(
 fun HamDmrTheme(themeId: String = "DEFAULT", content: @Composable () -> Unit) {
     applyAppTheme(themeId)
     key(themeId) {
-        MaterialTheme(
-            colorScheme = colorSchemeFor(paletteFor(themeId)),
-            typography = HamDmrTypography,
-            content = content
+        val selectionColors = androidx.compose.foundation.text.selection.TextSelectionColors(
+            handleColor = TextPrimary,
+            backgroundColor = TextPrimary.copy(alpha = 0.25f)
         )
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides selectionColors
+        ) {
+            MaterialTheme(
+                colorScheme = colorSchemeFor(paletteFor(themeId)),
+                typography = HamDmrTypography,
+                content = content
+            )
+        }
     }
 }

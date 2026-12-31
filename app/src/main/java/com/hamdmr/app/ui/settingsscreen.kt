@@ -302,7 +302,7 @@ fun SettingsScreen(
                         SettingsCard(title = "账号与连接", subtitle = "配置 · 连接服务器") {
                             SettingsMenuItem(
                                 title = "配置",
-                                subtitle = "身份认证 · 服务器 · 通话组管理",
+                                subtitle = "账号 · 服务器 · 通话组",
                                 onClick = { pageKey = SettingsPage.CONFIG.key }
                             )
                             SettingsMenuItem(
@@ -364,7 +364,7 @@ fun SettingsScreen(
                             )
                             SettingsMenuItem(
                                 title = "通联面板",
-                                subtitle = "计时器 · 别名显示 · 中文城市 · 国旗显示",
+                                subtitle = "计时器 · 别名显示 · 中文城市",
                                 onClick = { pageKey = SettingsPage.CALL_PANEL.key }
                             )
                             SettingsMenuItem(
@@ -1200,6 +1200,7 @@ fun SettingsScreen(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors(),
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Characters,
                                     imeAction = ImeAction.Done
@@ -1218,6 +1219,7 @@ fun SettingsScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors(),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
                         )
                         Spacer(Modifier.height(12.dp))
@@ -1278,6 +1280,7 @@ fun SettingsScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                         if (ui.aprsLastBeacon.isNotBlank()) {
@@ -1406,7 +1409,8 @@ fun SettingsScreen(
                             label = { Text("服务器地址", fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors()
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -1420,6 +1424,7 @@ fun SettingsScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                         Spacer(Modifier.height(8.dp))
@@ -1434,6 +1439,7 @@ fun SettingsScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors(),
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Characters,
                                 imeAction = ImeAction.Next
@@ -1452,6 +1458,7 @@ fun SettingsScreen(
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -1477,7 +1484,8 @@ fun SettingsScreen(
                             label = { Text("过滤规则（可选，如 r/35.0/105.0/500）", fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = fieldColors()
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(
@@ -2176,6 +2184,26 @@ fun SettingsScreen(
 
                 if (currentPage == SettingsPage.APP_ABOUT) {
                 item {
+                    // 应用图标（板块上方，独立显示）
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(id = com.hamdmr.app.R.drawable.ic_launcher_foreground),
+                            contentDescription = null,
+                            tint = Color.Unspecified,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Panel)
+                        )
+                    }
+                }
+                item {
                     SettingsCard(title = "关于", subtitle = "HamDMR") {
                         InfoLine("版本", appVersionName(context))
                         InfoLine("作者", "BH6BGF（微信同号）")
@@ -2363,7 +2391,7 @@ private fun SettingsMenu(ui: UiState, onSelect: (SettingsPage) -> Unit) {
         )
         SettingsMenuItem(
             title = "显示",
-            subtitle = "地图 · 通联面板 · 屏幕常亮",
+            subtitle = "主题 · 地图 · 通联面板 · 屏幕常亮",
             onClick = { onSelect(SettingsPage.GROUP_DISPLAY) },
             bordered = true,
             icon = Icons.Filled.Palette
@@ -2750,10 +2778,16 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = TextPrimary,
     unfocusedLabelColor = TextSecondary,
     cursorColor = TextPrimary,
+    selectionColors = androidx.compose.foundation.text.selection.TextSelectionColors(
+        handleColor = TextPrimary,
+        backgroundColor = TextPrimary.copy(alpha = 0.25f)
+    ),
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent,
     errorBorderColor = Danger,
-    errorLabelColor = Danger
+    errorLabelColor = Danger,
+    errorCursorColor = Danger,
+    errorTextColor = TextPrimary
 )
 
 @Composable
