@@ -59,6 +59,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // 本地发布使用 debug keystore 签名，确保 APK 可直接安装
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
